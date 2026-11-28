@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana Clara, tenho um assunto sério 💌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#ffe3ec;--ink:#4a1030;--pink:#ff4d8d;--pink2:#c2185b;--card:#fff;--gold:#ffc83d}
+  @media (prefers-color-scheme: dark){:root{--bg:#2a0a1b;--ink:#ffe3ec;--card:#4a1030}}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:'Fredoka',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center;align-items:center;padding:20px;min-height:100vh;overflow-x:hidden}
+  .card{background:var(--card);border-radius:28px;padding:28px 22px;max-width:480px;width:100%;text-align:center;box-shadow:0 10px 0 var(--pink2);position:relative;z-index:2}
+  h1{font-size:1.7rem;margin:0 0 10px;line-height:1.2}
+  p{font-size:1.1rem;line-height:1.45;margin:0 0 18px}
+  .emoji{font-size:3.4rem;display:block;margin-bottom:8px}
+  button{font-family:inherit;font-size:1.1rem;font-weight:600;border:0;border-radius:999px;padding:14px 26px;cursor:pointer;background:var(--pink);color:#fff;box-shadow:0 5px 0 var(--pink2);transition:transform .1s}
+  button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--pink2)}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+  .no{background:#8a8a99;box-shadow:0 5px 0 #5c5c6b}
+  .opts{display:grid;gap:12px;margin-bottom:18px}
+  .opt{background:var(--bg);color:var(--ink);box-shadow:0 5px 0 var(--pink);border:3px solid transparent;text-align:left;border-radius:20px}
+  .opt.sel{border-color:var(--pink);background:var(--gold);color:#4a1030}
+  .hidden{display:none !important}
+  .heart{position:fixed;pointer-events:none;font-size:1.6rem;z-index:50;animation:up 1.2s ease-out forwards}
+  @keyframes up{to{transform:translate(var(--dx),-160px) scale(1.6) rotate(var(--r));opacity:0}}
+  .shake{animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+  .modal .box{background:var(--card);border-radius:24px;padding:24px;max-width:340px;text-align:center;box-shadow:0 8px 0 var(--pink2)}
+  .small{font-size:.9rem;opacity:.75}
+  textarea{width:100%;min-height:110px;font-family:inherit;font-size:1.05rem;padding:14px;border-radius:18px;border:3px solid var(--pink);background:var(--bg);color:var(--ink);resize:vertical;margin-bottom:16px}
+  .link{background:none;color:var(--ink);box-shadow:none;text-decoration:underline;font-weight:400;padding:10px}
+  @media (prefers-reduced-motion: reduce){.heart{animation-duration:.01s}.shake{animation:none}}
+</style>
+</head>
+<body>
+<main class="card" id="app" aria-live="polite"></main>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+  <div class="box">
+    <span class="emoji" id="mEmoji">🥺</span>
+    <p id="mText"></p>
+    <button id="mBtn">Ok, vou repensar</button>
+  </div>
+</div>
+
+<script>
+const NOME = "Ana Clara";
+// TROQUE pelo seu número com 55 + DDD, só números. Ex: "5511999999999"
+const WHATSAPP = "5511983452417";
+const OPCOES = [
+  {e:"🍕", t:"Pizza + conversa fiada", r:"Ótima escolha. Prometo não roubar a última fatia (talvez)."},
+  {e:"🎬", t:"Cinema com pipoca", r:"Boa! Mas se o filme for ruim a gente faz o nosso próprio comentário."},
+  {e:"🍦", t:"Sorvete + caminhada", r:"Clássico. Sorvete resolve 87% dos problemas da humanidade."},
+  {e:"🎳", t:"Boliche (chorar na derrota)", r:"Aviso: eu perco com muita dignidade e um pouco de drama."},
+  {e:"🌇", t:"Pôr do sol com lanche", r:"Romântico e barato. Eu sou um homem de visão."}
+];
+const NAO = [
+  ["🥺","Tem certeza? Vai se arrepender..."],
+  ["😭","Olha o meu rostinho triste aqui. Vai mesmo fazer isso?"],
+  ["🧐","Esse botão está com defeito, a gente já tentou consertar."],
+  ["📞","Liguei pro suporte: disseram que a resposta certa é 'Sim'."],
+  ["🔮","Previsão do tempo: 100% de chance de você se arrepender."],
+  ["🐶","Um cachorrinho acabou de chorar em algum lugar por causa disso."],
+  ["🙏","Última chance... brincadeira, são infinitas. Aperta o Sim."]
+];
+const app = document.getElementById('app');
+let naoCount = 0, escolha = null;
+
+function hearts(x, y, n=10){
+  const set = ["💖","💗","💕","💘","✨","💓"];
+  for(let i=0;i<n;i++){
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = set[Math.floor(Math.random()*set.length)];
+    h.style.left = (x-12)+'px'; h.style.top = (y-12)+'px';
+    h.style.setProperty('--dx', (Math.random()*160-80)+'px');
+    h.style.setProperty('--r', (Math.random()*60-30)+'deg');
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),1300);
+  }
+}
+document.addEventListener('click', e=>{ if(e.target.closest('button')) hearts(e.clientX, e.clientY); });
+
+function modal(emoji, texto){
+  document.getElementById('mEmoji').textContent = emoji;
+  document.getElementById('mText').textContent = texto;
+  document.getElementById('modal').classList.remove('hidden');
+  document.getElementById('mBtn').focus();
+}
+document.getElementById('mBtn').onclick = ()=> document.getElementById('modal').classList.add('hidden');
+
+function intro(){
+  app.innerHTML = `
+    <span class="emoji">🚨</span>
+    <h1>${NOME}, atenção!</h1>
+    <p>Este é um comunicado oficial. Eu tentei ser misterioso e descolado, mas fui mais fofo do que misterioso. Fazer o quê.</p>
+    <button id="go">Continuar 👀</button>`;
+  document.getElementById('go').onclick = piada;
+}
+function piada(){
+  app.innerHTML = `
+    <span class="emoji">🤓</span>
+    <h1>Fato científico</h1>
+    <p>Eu pesquisei muito e descobri que o rolê fica 100% melhor com a sua presença. Fonte: eu mesmo, que sou um confiável de carteirinha.</p>
+    <button id="go">Ok, e aí? 😏</button>`;
+  document.getElementById('go').onclick = pergunta;
+}
+function pergunta(){
+  app.innerHTML = `
+    <span class="emoji">💌</span>
+    <h1>${NOME}, você quer sair comigo?</h1>
+    <p>Pode pensar com calma. Mas não muita, que eu fico ansioso.</p>
+    <div class="row">
+      <button id="sim">Sim 💖</button>
+      <button id="nao" class="no">Não</button>
+    </div>`;
+  document.getElementById('sim').onclick = escolher;
+  document.getElementById('nao').onclick = ()=>{
+    const [e,t] = NAO[Math.min(naoCount, NAO.length-1)];
+    naoCount++;
+    app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
+    modal(e,t);
+    // o Sim cresce a cada tentativa de dizer não
+    const sim = document.getElementById('sim');
+    sim.style.fontSize = (1.1 + naoCount*0.25)+'rem';
+    sim.style.padding = (14+naoCount*3)+'px '+(26+naoCount*6)+'px';
+  };
+}
+function escolher(){
+  app.innerHTML = `
+    <span class="emoji">🎉</span>
+    <h1>Ela disse SIM!!!</h1>
+    <p>Ok, sem pressão... mas escolhe o rolê aí:</p>
+    <div class="opts">
+      ${OPCOES.map((o,i)=>`<button class="opt" data-i="${i}">${o.e} ${o.t}</button>`).join('')}
+      <button class="opt" id="outra">💡 Nenhuma, tenho outra ideia</button>
+    </div>
+    <p id="resp" class="small">Toque numa opção 👆</p>
+    <button id="ok" class="hidden">Confirmar essa! 💘</button>`;
+  document.querySelectorAll('.opt').forEach(b=>{
+    b.onclick = ()=>{
+      document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+      escolha = OPCOES[b.dataset.i];
+      document.getElementById('resp').textContent = escolha.r;
+      document.getElementById('ok').classList.remove('hidden');
+    };
+  });
+  document.getElementById('outra').onclick = outraIdeia;
+  document.getElementById('ok').onclick = fim;
+}
+function outraIdeia(){
+  app.innerHTML = `
+    <span class="emoji">💡</span>
+    <h1>Ah, então você tem bom gosto próprio!</h1>
+    <p>Conta aí qual é o seu plano. Prometo avaliar com muita seriedade (e aprovar).</p>
+    <textarea id="ideia" placeholder="Ex: quero comer um lanche e ver as estrelas..."></textarea>
+    <div class="row">
+      <button id="envia">Mandar pelo WhatsApp 📲</button>
+    </div>
+    <button id="volta" class="link">← voltar pras opções</button>`;
+  document.getElementById('volta').onclick = escolher;
+  document.getElementById('envia').onclick = ()=>{
+    const ideia = document.getElementById('ideia').value.trim();
+    if(!ideia){ modal("🤔","Escreve alguma coisa primeiro, nem que seja 'surpresa'!"); return; }
+    const msg = `Oi! Aqui é a ${NOME} 💌 Aceitei sair contigo, mas tenho outra ideia pro rolê: ${ideia}`;
+    hearts(window.innerWidth/2, window.innerHeight/2, 25);
+    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+}
+function fim(){
+  app.innerHTML = `
+    <span class="emoji">${escolha.e}</span>
+    <h1>Combinado!</h1>
+    <p>Rolê escolhido: <strong>${escolha.t}</strong>.<br>Agora é só me mandar um "bora" no WhatsApp pra gente marcar o dia. 😎</p>
+    <button id="again">Ver de novo 🔁</button>`;
+  hearts(window.innerWidth/2, window.innerHeight/2, 30);
+  document.getElementById('again').onclick = ()=>{ naoCount=0; escolha=null; intro(); };
+}
+intro();
+</script>
+</body>
+</html>
